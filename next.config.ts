@@ -55,10 +55,24 @@ function assertDeployedApiUrl(phase: string) {
   }
 }
 
+// proxy.ts lets everyone in when NEXT_PUBLIC_ALLOWED_EMAIL_DOMAINS is empty, which is right only
+// once sign-up is open. A deployed build missing it would silently admit any Google account,
+// so it must be set, or open sign-up chosen explicitly with ALLOW_OPEN_SIGNUP=true.
+function assertDeployedEmailGate(phase: string) {
+  const mock = process.env.NEXT_PUBLIC_API_MOCK?.trim().toLowerCase() === "true";
+  if (phase !== PHASE_PRODUCTION_BUILD || mock || process.env.VERCEL !== "1") return;
+  if (process.env.NEXT_PUBLIC_ALLOWED_EMAIL_DOMAINS?.trim() || process.env.ALLOW_OPEN_SIGNUP === "true") return;
+  throw new Error(
+    `NEXT_PUBLIC_ALLOWED_EMAIL_DOMAINS is not set for this ${process.env.VERCEL_ENV ?? "Vercel"} build, so any account could sign in. ` +
+      "Set it (e.g. ucsethiopia.com), or ALLOW_OPEN_SIGNUP=true once sign-up is meant to be open, then redeploy.",
+  );
+}
+
 export default function config(phase: string): NextConfig {
   assertNoAccidentalMockBuild(phase);
   assertClerkKeys(phase);
   assertDeployedApiUrl(phase);
+  assertDeployedEmailGate(phase);
   return {
     turbopack: {
       rules: {
