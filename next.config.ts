@@ -74,6 +74,9 @@ export default function config(phase: string): NextConfig {
   assertDeployedApiUrl(phase);
   assertDeployedEmailGate(phase);
   return {
+    experimental: {
+      agentUpgrade: "security",
+    },
     turbopack: {
       rules: {
         "*.css": {
