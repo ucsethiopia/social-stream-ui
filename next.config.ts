@@ -60,6 +60,9 @@ export default function config(phase: string): NextConfig {
   assertClerkKeys(phase);
   assertDeployedApiUrl(phase);
   return {
+    experimental: {
+      agentUpgrade: "security",
+    },
     turbopack: {
       rules: {
         "*.css": {
