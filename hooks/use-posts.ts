@@ -61,7 +61,7 @@ function rankByFrequency(values: string[]): string[] {
   return [...counts.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).map((e) => e.label);
 }
 
-/** Main tags and hashtags already used by the org, most frequent first. */
+/** Main tags, hashtags and cities already used by the org, most frequent first. */
 export function useTagSuggestions() {
   const { data } = usePosts({ page: 1, page_size: SUGGESTION_SAMPLE });
   return useMemo(() => {
@@ -69,7 +69,8 @@ export function useTagSuggestions() {
     const opts = { hashtagsField: config.hashtagsField };
     const mainTags = rankByFrequency(items.map((i) => i.tags?.[0]).filter((t): t is string => Boolean(t) && t !== HIGHLIGHT_TAG));
     const hashtags = rankByFrequency(items.flatMap((i) => fromNewsItem(i, opts).hashtags));
-    const teams = rankByFrequency(items.map((i) => i.team).filter((t): t is string => Boolean(t)));
-    return { mainTags, hashtags, teams };
+    const citiesIn = (country: string) =>
+      rankByFrequency(items.filter((i) => i.location?.country_code === country).map((i) => i.location?.city).filter((c): c is string => Boolean(c)));
+    return { mainTags, hashtags, citiesIn };
   }, [data]);
 }

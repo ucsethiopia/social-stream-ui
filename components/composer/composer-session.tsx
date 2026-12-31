@@ -14,9 +14,9 @@ import { PublishDialog } from "@/components/publish/publish-dialog";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useDeletePost } from "@/hooks/use-post-mutations";
 import type { NewsItem } from "@/lib/api/types";
-import { errorMessage } from "@/lib/errors";
+import { DATE_NOT_SAVED, errorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
-import { articleUrl, siteUrlFor } from "@/lib/website";
+import { articleUrl } from "@/lib/website";
 
 export interface ComposerSessionHandle {
   requestClose: () => void;
@@ -44,6 +44,7 @@ export const ComposerSession = forwardRef<ComposerSessionHandle, Props>(function
     if (!s.autosave.hasUnsaved()) return onClosed();
     try {
       await s.autosave.flush();
+      if (s.autosave.isDateUnsaved()) toast.warning(DATE_NOT_SAVED);
       onClosed();
     } catch {
       setConfirmDiscard("failed-save");
@@ -55,6 +56,11 @@ export const ComposerSession = forwardRef<ComposerSessionHandle, Props>(function
     setSavingExplicit(true);
     try {
       await s.autosave.flush(s.form.getValues());
+      if (s.autosave.isDateUnsaved()) {
+        // Stays dirty, so closing still asks about the date.
+        toast.warning(DATE_NOT_SAVED);
+        return;
+      }
       s.form.reset(s.form.getValues());
       toast.success("Changes saved");
     } catch (err) {
@@ -80,10 +86,9 @@ export const ComposerSession = forwardRef<ComposerSessionHandle, Props>(function
   };
 
   const title = s.readOnly ? "Post" : s.published ? "Published post" : s.postId ? "Edit draft" : "New post";
-  const siteUrl = siteUrlFor(s.company);
 
   return (
-    <div className="flex h-full min-h-0 flex-col" onPaste={onPaste}>
+    <div className="flex h-full min-h-0 min-w-0 flex-col" onPaste={onPaste}>
       <ComposerHeader
         title={title}
         saveState={s.autosave.state}
@@ -93,7 +98,7 @@ export const ComposerSession = forwardRef<ComposerSessionHandle, Props>(function
         canDelete={s.isAdmin && s.postId !== null}
         dirty={s.form.formState.isDirty}
         saving={savingExplicit}
-        articleUrl={s.post ? articleUrl(siteUrl, s.post) : null}
+        articleUrl={s.post ? articleUrl(s.siteUrl, s.post) : null}
         onClose={() => void requestClose()}
         onSave={() => void saveNow()}
         onPublish={() => setPublishing(true)}
@@ -110,14 +115,14 @@ export const ComposerSession = forwardRef<ComposerSessionHandle, Props>(function
         </ToggleGroup>
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_minmax(420px,46%)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(420px,46%)]">
         <div className={cn("min-h-0 overflow-y-auto", view === "preview" && "max-lg:hidden")}>
           <div className="mx-auto flex max-w-[720px] flex-col gap-8 px-5 py-6 sm:px-8 sm:py-8">
             {s.published && s.post && <PublishedSummary post={s.post} />}
             {!s.published && (
               <div className="flex flex-col gap-2.5">
                 <span className="text-[13px] font-medium text-muted-foreground">Publish to</span>
-                <DestinationBar selected={s.selected} onToggle={s.destinations.toggle} issues={s.issues} connected={s.connection} disabled={s.readOnly} />
+                <DestinationBar selected={s.selected} onToggle={s.destinations.toggle} issues={s.issues} connected={s.connection} hasWebsite={s.siteUrl !== null} disabled={s.readOnly} />
                 {!s.connection.known && !s.connection.isLoading && (
                   <p className="text-xs text-muted-foreground">Only admins can see which channels are connected. If one isn&apos;t, publishing tells you.</p>
                 )}

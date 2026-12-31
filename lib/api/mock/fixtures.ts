@@ -1,7 +1,8 @@
 // Realistic UCS seed data for NEXT_PUBLIC_API_MOCK (the first mock org; the others
 // are in orgs.ts). Images live in public/mock.
 
-import type { AuditEntry, ChannelCredential, ChannelId, Company, Me, NewsItem, TeamMember } from "@/lib/api/types";
+import type { AuditEntry, ChannelCredential, ChannelId, Company, Me, NewsItem, NewsLocation, TeamMember } from "@/lib/api/types";
+import { scopeFor } from "@/lib/location";
 
 export const COMPANY_ID = 1;
 
@@ -40,12 +41,21 @@ export const mockChannels: ChannelCredential[] = [
 
 const img = (name: string) => `/mock/${name}`;
 
+const MOCK_HOME: NewsLocation = { country_code: "ET", city: "Addis Ababa" };
+const UUID_TAIL_LENGTH = 12;
+
+/** A stable, well-formed UUID per post id. */
+export function mockPublicId(id: number): string {
+  return `00000000-0000-4000-8000-${String(id).padStart(UUID_TAIL_LENGTH, "0")}`;
+}
+
 export interface Seed {
   title: string;
   subtitle: string | null;
   tags: string[];
-  team: string | null;
   body: string;
+  /** Defaults to the home city. */
+  location?: NewsLocation;
   images: string[];
   daysAgo: number;
   published: boolean;
@@ -57,7 +67,6 @@ const ucsSeeds: Seed[] = [
     title: "Ethiopia's FX Reform, One Year On",
     subtitle: "What the float has meant for importers, banks and inflation — and what comes next",
     tags: ["Research", "highlight"],
-    team: "Research & Publication",
     body: "Twelve months after the National Bank of Ethiopia moved to a market-based exchange rate, the parallel-market premium has narrowed sharply and export receipts are recovering. Our latest brief looks at how commercial banks have adapted their FX allocation, where import costs have landed, and the three indicators we are watching into 2027.\n\n#UCSEthiopia #Economy #FXReform",
     images: ["hero-background-v2-newer.jpg", "services-hero-background-enhanced.jpg"],
     daysAgo: 2,
@@ -68,7 +77,6 @@ const ucsSeeds: Seed[] = [
     title: "Awash Bank: 30 Years of Banking for Everyone",
     subtitle: "A commemorative publication produced with Awash Bank's communications team",
     tags: ["Publications"],
-    team: "Communication & Promotion",
     body: "We were proud to research, write and design Awash Bank's 30th anniversary book — three decades of growth from a single branch in Addis Ababa to one of the country's largest private banks.\n\n#Awash30 #Publications",
     images: ["awash-30th.jpg"],
     daysAgo: 6,
@@ -78,8 +86,7 @@ const ucsSeeds: Seed[] = [
   {
     title: "Leadership Masterclass for Microfinance Executives",
     subtitle: "Registration is open for the November cohort in Bole",
-    tags: ["Training"],
-    team: "Training",
+    tags: ["Capacity Development"],
     body: "A three-day, case-based programme for senior leaders in Ethiopian microfinance institutions covering governance, digital lending risk and talent strategy. Seats are limited to 24 participants.",
     images: ["services-hero-background-0.jpg"],
     daysAgo: 1,
@@ -90,7 +97,6 @@ const ucsSeeds: Seed[] = [
     title: "Q4 Outlook: Interest Rates and Credit Growth",
     subtitle: "",
     tags: ["Research"],
-    team: "Research & Publication",
     body: "Draft — figures pending the NBE monetary policy committee statement.",
     images: [],
     daysAgo: 0,
@@ -101,8 +107,8 @@ const ucsSeeds: Seed[] = [
     title: "Gebecon Industrial Brochure Launch",
     subtitle: "Brand and print collateral for a leading Ethiopian manufacturer",
     tags: ["Communication"],
-    team: "Communication & Promotion",
     body: "New brand collateral for Gebecon, including a product brochure, trade-show signage and a refreshed visual identity.",
+    location: { country_code: "KE", city: "Nairobi" },
     images: ["gebecon-brochure.jpg", "hero-background-v0.jpg"],
     daysAgo: 13,
     published: true,
@@ -124,14 +130,18 @@ export function buildMockNews(seeds: Seed[] = ucsSeeds, companyId = COMPANY_ID, 
   return seeds.map((s, i) => {
     const created = isoDaysAgo(s.daysAgo, 26);
     const images = s.images.map(img);
+    const location = s.location ?? MOCK_HOME;
     return {
       id: idStart + i,
+      public_id: mockPublicId(idStart + i),
       company_id: companyId,
       title: s.title,
       subtitle: s.subtitle,
       date: created.slice(0, 10),
       tags: s.tags,
-      team: s.team,
+      team: null,
+      scope: scopeFor(location.country_code, MOCK_HOME.country_code),
+      location,
       body: s.body,
       main_image: images[0] ?? null,
       extra_images: images.slice(1),

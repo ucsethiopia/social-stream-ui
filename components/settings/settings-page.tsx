@@ -3,7 +3,9 @@
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
+import { AccountPanel } from "@/components/settings/account-panel";
 import { CompanyForm } from "@/components/settings/company-form";
+import { WebsitePanel } from "@/components/settings/website-panel";
 import { PageHeader } from "@/components/shared/page-header";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { config } from "@/lib/config";
@@ -38,6 +40,12 @@ export function SettingsPage() {
       <div className="max-w-4xl">
         <Section title="Organisation" description="How your organisation appears across channels.">
           <CompanyForm />
+        </Section>
+        <Section title="Website" description="Your website shows posts by reading your organisation's feed. There's no database to connect: add the address here, then your developer adds the feed to the site.">
+          <WebsitePanel />
+        </Section>
+        <Section title="Your account" description="Your own profile and sign-in details, shared by every organisation you belong to.">
+          <AccountPanel />
         </Section>
         <Section title="Appearance" description="Saved in this browser only.">
           <ToggleGroup type="single" variant="segmented" value={resolvedTheme ?? "light"} onValueChange={(v) => v && setTheme(v)} aria-label="Theme">

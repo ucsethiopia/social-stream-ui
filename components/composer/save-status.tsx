@@ -22,6 +22,9 @@ export function SaveStatus({ state, isNew }: { state: SaveState; isNew: boolean 
       case "saving":
         return { icon: <Loader2 className="size-3.5 animate-spin" />, text: "Saving", tone: "text-muted-foreground" };
       case "saved":
+        if (state.unsaved.length) {
+          return { icon: <AlertCircle className="size-3.5" />, text: `Saved, except the ${state.unsaved.join(" and ")}`, tone: "text-warning" };
+        }
         return { icon: <Check className="size-3.5 text-success" />, text: `Saved ${timeAgo(state.at).replace(/^0 seconds ago$/, "just now")}`, tone: "text-muted-foreground" };
       case "error":
         return { icon: <AlertCircle className="size-3.5" />, text: `Not saved: ${state.message}`, tone: "text-destructive" };

@@ -15,6 +15,18 @@ describe("siteUrlFor", () => {
   });
 
   it("gives no article link when the org has no website", () => {
-    expect(articleUrl(siteUrlFor({ website_url: null }), { id: 7, title: "Hello" })).toBeNull();
+    expect(articleUrl(siteUrlFor({ website_url: null }), { title: "Hello" })).toBeNull();
+  });
+});
+
+describe("articleUrl (ucs-ui: /news/{public_id}/{title-words})", () => {
+  const public_id = "a23d4f65-a8c1-4461-bb45-afd418385cb8";
+  it.each([
+    [{ public_id, title: "UCS Signs a Deal!" }, `https://x.test/news/${public_id}/ucs-signs-a-deal`],
+    [{ public_id, title: "ዜና" }, `https://x.test/news/${public_id}`],
+    // Older backends leave public_id out: link to the news page, not a dead article URL.
+    [{ title: "Hello" }, "https://x.test/news"],
+  ])("%j → %s", (post, expected) => {
+    expect(articleUrl("https://x.test/", post)).toBe(expected);
   });
 });

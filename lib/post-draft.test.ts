@@ -64,7 +64,8 @@ describe("toNewsPayload", () => {
     expect(p.title).toBe("Q3 Outlook");
     // "" not null: the backend PATCH ignores nulls, so null could never clear a field.
     expect(p.subtitle).toBe("");
-    expect(p.team).toBe("");
+    // Omitted, so saving never wipes the team an older post already has.
+    expect(p).not.toHaveProperty("team");
     expect(p.main_image).toBe("https://cdn/a.jpg");
     expect(p.extra_images).toEqual(["https://cdn/b.jpg"]);
   });
@@ -89,6 +90,30 @@ describe("body hashtag round trip", () => {
   });
 });
 
+describe("location", () => {
+  const opts = { hashtagsField: false };
+
+  it("starts new posts in the home country", () => {
+    expect(toNewsPayload(emptyDraft(), opts)).toMatchObject({ scope: "local", location: { country_code: "ET", city: null } });
+  });
+
+  it.each([
+    ["ET", " Adama ", "local", "Adama"],
+    ["KE", "Mombasa", "international", "Mombasa"],
+    ["TH", "", "international", null],
+  ])("%s / %j → %s", (country, city, scope, savedCity) => {
+    const p = toNewsPayload({ ...draft, country, city }, opts);
+    expect(p.scope).toBe(scope);
+    expect(p.location).toEqual({ country_code: country, city: savedCity });
+  });
+
+  it("leaves scope and location alone on a post that has no country", () => {
+    const p = toNewsPayload({ ...draft, country: "", city: "" }, opts);
+    expect(p).not.toHaveProperty("scope");
+    expect(p).not.toHaveProperty("location");
+  });
+});
+
 describe("clearing fields", () => {
   it("sends empty strings for removed images", () => {
     const p = toNewsPayload({ ...draft, images: [] }, { hashtagsField: false });
@@ -106,7 +131,7 @@ describe("splitBodyHashtags", () => {
 describe("fromNewsItem", () => {
   const item: NewsItem = {
     ...toNewsPayload(draft, { hashtagsField: false }),
-    id: 7,
+    id: 7, public_id: "a23d4f65-a8c1-4461-bb45-afd418385cb8",
     company_id: 1,
     status: "draft",
     created_by: 1,
@@ -130,6 +155,8 @@ describe("fromNewsItem", () => {
     const restored = fromNewsItem(item, { hashtagsField: false });
     expect(restored).toMatchObject({
       title: "Q3 Outlook",
+      country: "ET",
+      city: "",
       body: "Body text.",
       mainTag: "Research",
       highlight: true,

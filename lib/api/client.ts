@@ -64,7 +64,8 @@ function validationMessage(detail: unknown): string | undefined {
   if (!Array.isArray(errors) || !errors.length) return undefined;
   return errors
     .map((e) => {
-      const field = e.loc?.filter((part) => part !== "body").at(-1);
+      // loc starts with where the value came from ("body"), which is also the name of a post field.
+      const field = e.loc?.slice(1).at(-1);
       return field !== undefined ? `${String(field).replace(/_/g, " ")}: ${e.msg ?? "invalid"}` : (e.msg ?? "invalid");
     })
     .join("; ");

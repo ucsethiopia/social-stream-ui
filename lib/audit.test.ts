@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuditEntry } from "@/lib/api/types";
-import { activityQuery, isDispatch, latestDispatchPerChannel, unresolvedDeliveryIssues } from "@/lib/audit";
+import { activityQuery, isDispatch, latestDispatchPerChannel, publishingRows, unresolvedDeliveryIssues } from "@/lib/audit";
 
 const entry = (over: Partial<AuditEntry>): AuditEntry => ({
   id: 1,
@@ -24,6 +24,22 @@ describe("isDispatch (backend writes publish.{channel}.{status})", () => {
     ["channel.dispatch", false],
   ])("%s → %s", (action, expected) => {
     expect(isDispatch(entry({ action }))).toBe(expected);
+  });
+});
+
+describe("publishingRows", () => {
+  const rows = [
+    entry({ id: 5, news_id: 2 }),
+    entry({ id: 4, news_id: 1 }),
+    entry({ id: 3, news_id: 1, action: "publish.telegram.success", channel: "telegram", status: "success" }),
+    entry({ id: 2, news_id: 1, action: "post.archived" }),
+  ];
+
+  it.each([
+    ["shows website posts next to channel deliveries", true, [5, 4, 3]],
+    ["without a website, keeps only posts that went nowhere else", false, [5, 3]],
+  ])("%s", (_label, hasSite, expected) => {
+    expect(publishingRows(rows, hasSite).map((e) => e.id)).toEqual(expected);
   });
 });
 

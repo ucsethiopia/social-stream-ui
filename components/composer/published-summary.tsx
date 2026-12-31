@@ -5,15 +5,18 @@ import { PlatformIcon } from "@/components/shared/platform-icon";
 import { useAudit } from "@/hooks/use-audit";
 import { latestDispatchPerChannel } from "@/lib/audit";
 import { useRole } from "@/hooks/use-me";
+import { useSiteUrl } from "@/hooks/use-website-status";
 import type { NewsItem } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
 import { CHANNELS } from "@/lib/platforms";
+import { cn } from "@/lib/utils";
 
 const MAX_ENTRIES = 50;
 
 /** Where a published post went. Per-channel results come from the audit log, which only admins can read. */
 export function PublishedSummary({ post }: { post: NewsItem }) {
   const { isAdmin } = useRole();
+  const hasSite = useSiteUrl() !== null;
   const { data } = useAudit({ news_id: post.id, page_size: MAX_ENTRIES });
   const deliveries = isAdmin ? latestDispatchPerChannel(data?.items ?? []) : [];
 
@@ -24,8 +27,13 @@ export function PublishedSummary({ post }: { post: NewsItem }) {
         <span className="text-muted-foreground">{formatDateTime(post.published_at)}</span>
       </p>
       <ul className="mt-3 flex flex-wrap gap-2">
-        <li className="inline-flex h-7 items-center gap-1.5 rounded-full bg-success-soft px-2.5 text-xs font-medium text-success">
-          <PlatformIcon id="website" className="size-3.5" /> Website
+        <li
+          className={cn(
+            "inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium",
+            hasSite ? "bg-success-soft text-success" : "bg-muted text-muted-foreground",
+          )}
+        >
+          <PlatformIcon id="website" className="size-3.5" /> {hasSite ? "Website feed" : "No website set up"}
         </li>
         {deliveries.map((d) =>
           d.channel ? (

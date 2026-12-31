@@ -13,6 +13,8 @@
 
 import type { NewsCreate, NewsItem } from "@/lib/api/types";
 import type { CaptionInput } from "@/lib/captions/types";
+import { config } from "@/lib/config";
+import { scopeFor } from "@/lib/location";
 
 export const HIGHLIGHT_TAG = "highlight";
 
@@ -26,7 +28,9 @@ export interface PostDraft {
   extraTags: string[];
   /** Stored without the leading "#". */
   hashtags: string[];
-  team: string;
+  /** ISO alpha-2; "" only on older posts saved without a location. */
+  country: string;
+  city: string;
   /** YYYY-MM-DD */
   date: string;
   /** Ordered image URLs; index 0 is the main image. */
@@ -52,7 +56,8 @@ export function emptyDraft(): PostDraft {
     highlight: false,
     extraTags: [],
     hashtags: [],
-    team: "",
+    country: config.homeCountry,
+    city: "",
     date: todayIso(),
     images: [],
   };
@@ -114,11 +119,15 @@ export function toNewsPayload(draft: PostDraft, opts: PayloadOptions): NewsCreat
     subtitle: draft.subtitle.trim(),
     date: draft.date,
     tags: draftTags(draft),
-    team: draft.team.trim(),
     body: opts.hashtagsField ? draft.body.replace(/\s+$/, "") : bodyWithHashtags(draft.body, hashtags),
     main_image: draft.images[0] ?? "",
     extra_images: draft.images.slice(1),
   };
+  // No country: leave scope and location out, so an older post keeps what it has.
+  if (draft.country) {
+    payload.scope = scopeFor(draft.country);
+    payload.location = { country_code: draft.country, city: draft.city.trim() || null };
+  }
   if (opts.hashtagsField) payload.hashtags = hashtags;
   return payload;
 }
@@ -137,7 +146,8 @@ export function fromNewsItem(item: NewsItem, opts: PayloadOptions): PostDraft {
     highlight: extraTags.length > 0,
     extraTags,
     hashtags: split.hashtags,
-    team: item.team ?? "",
+    country: item.location?.country_code ?? "",
+    city: item.location?.city ?? "",
     date: item.date,
     images,
   };

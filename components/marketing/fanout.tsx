@@ -48,7 +48,7 @@ function curve(i: number): string {
 }
 
 /**
- * One post, many channels: the product mark drawn out at full size. The
+ * One post, many channels, drawn as lines from a single source. The
  * previews are the real preview components fed a sample post. Decorative,
  * so it's hidden from assistive tech and inert.
  */

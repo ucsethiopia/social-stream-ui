@@ -5,6 +5,7 @@ import { useCreatePost, useUpdatePost } from "@/hooks/use-post-mutations";
 import type { NewsItem } from "@/lib/api/types";
 import { config } from "@/lib/config";
 import { isMeaningful, toNewsPayload, type PostDraft } from "@/lib/post-draft";
+import { ignoredLocation, saveExistingPost, type UnsavedField } from "@/lib/save-post";
 import { postDraftSchema } from "@/lib/validation/post-schema";
 
 export const AUTOSAVE_DELAY_MS = 1500;
@@ -13,11 +14,13 @@ export type SaveState =
   | { kind: "idle" }
   | { kind: "pending" }
   | { kind: "saving" }
-  | { kind: "saved"; at: Date }
+  | { kind: "saved"; at: Date; unsaved: UnsavedField[] }
   | { kind: "error"; message: string };
 
 interface Options {
   postId: number | null;
+  /** The date the API has stored; null for a new post. */
+  savedDate: string | null;
   enabled: boolean;
   onCreated: (item: NewsItem) => void;
 }
@@ -26,12 +29,13 @@ interface Options {
  * Debounced draft persistence: POST on the first meaningful edit, PATCH after.
  * Saves are serialised; edits made mid-save are written by the same loop.
  */
-export function useAutosave({ postId, enabled, onCreated }: Options) {
+export function useAutosave({ postId, savedDate, enabled, onCreated }: Options) {
   const { mutateAsync: createPost } = useCreatePost();
   const { mutateAsync: updatePost } = useUpdatePost();
   const [state, setState] = useState<SaveState>({ kind: "idle" });
 
   const idRef = useRef(postId);
+  const savedDateRef = useRef(savedDate);
   const latest = useRef<PostDraft | null>(null);
   const dirty = useRef(false);
   const inFlight = useRef<Promise<void> | null>(null);
@@ -49,6 +53,7 @@ export function useAutosave({ postId, enabled, onCreated }: Options) {
   }, [postId]);
 
   const saveLoop = useCallback(async () => {
+    let unsaved: UnsavedField[] = [];
     while (dirty.current && latest.current) {
       const draft = latest.current;
       if (idRef.current === null && !isMeaningful(draft)) {
@@ -70,9 +75,14 @@ export function useAutosave({ postId, enabled, onCreated }: Options) {
         if (idRef.current === null) {
           const item = await createPost(payload);
           idRef.current = item.id;
+          savedDateRef.current = item.date;
+          unsaved = ignoredLocation(payload, item);
           onCreatedRef.current(item);
         } else {
-          await updatePost({ id: idRef.current, patch: payload });
+          const id = idRef.current;
+          const outcome = await saveExistingPost((patch) => updatePost({ id, patch }), payload, savedDateRef.current);
+          savedDateRef.current = outcome.item.date;
+          unsaved = outcome.unsaved;
         }
       } catch (err) {
         dirty.current = true;
@@ -80,7 +90,7 @@ export function useAutosave({ postId, enabled, onCreated }: Options) {
         throw err;
       }
     }
-    setState({ kind: "saved", at: new Date() });
+    setState({ kind: "saved", at: new Date(), unsaved });
   }, [createPost, updatePost]);
 
   const persist = useCallback(async (): Promise<void> => {
@@ -133,5 +143,8 @@ export function useAutosave({ postId, enabled, onCreated }: Options) {
 
   const hasUnsaved = useCallback(() => dirty.current || inFlight.current !== null, []);
 
-  return { state, schedule, flush, hasUnsaved };
+  /** After a flush: true when the API refused the draft's date and still has the old one. */
+  const isDateUnsaved = useCallback(() => idRef.current !== null && latest.current !== null && latest.current.date !== savedDateRef.current, []);
+
+  return { state, schedule, flush, hasUnsaved, isDateUnsaved };
 }

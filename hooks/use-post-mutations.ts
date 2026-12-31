@@ -64,6 +64,7 @@ export function usePublishPost() {
       void qc.invalidateQueries({ queryKey: queryKeys.post(org, id) });
       void qc.invalidateQueries({ queryKey: queryKeys.postsRoot(org) });
       void qc.invalidateQueries({ queryKey: queryKeys.auditRoot(org) });
+      void qc.invalidateQueries({ queryKey: queryKeys.publicFeedRoot(org) });
     },
   });
 }

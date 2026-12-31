@@ -5,8 +5,10 @@
 
 import { ApiError, type HttpMethod, type RequestOptions, type Transport } from "@/lib/api/client";
 import { mockDb, scenario, type MockDb } from "@/lib/api/mock/db";
+import { mockPublicId } from "@/lib/api/mock/fixtures";
 import { localUpload } from "@/lib/api/mock/local-upload";
 import { activeMockOrg } from "@/lib/api/mock/org-store";
+import { validateNews } from "@/lib/api/mock/validate-news";
 import type {
   AuditEntry,
   ChannelCredential,
@@ -133,20 +135,33 @@ const routes: Array<[HttpMethod, RegExp, Handler]> = [
   ["GET", /^\/api\/v1\/news\/(\d+)$/, (m, _o, db) => findNews(db, Number(m[1]))],
   ["POST", /^\/api\/v1\/news$/, (_m, o, db) => {
     const body = o.json as NewsCreate;
-    const item: NewsItem = { ...body, id: db.nextId++, company_id: db.company.id, status: "draft", created_by: db.me.id, created_at: now(), updated_at: now(), published_at: null };
+    validateNews(body, "create");
+    const id = db.nextId++;
+    const item: NewsItem = { team: null, scope: "local", location: null, ...body, id, public_id: mockPublicId(id), company_id: db.company.id, status: "draft", created_by: db.me.id, created_at: now(), updated_at: now(), published_at: null };
     db.news.unshift(item);
     return item;
   }],
   ["PATCH", /^\/api\/v1\/news\/(\d+)$/, (m, o, db) => {
     const post = findNews(db, Number(m[1]));
     if (db.me.role === "editor" && post.created_by !== db.me.id) throw new ApiError(403, "forbidden", "Forbidden");
-    return Object.assign(post, withoutNulls(o.json as NewsUpdate), { updated_at: now() });
+    const patch = o.json as NewsUpdate;
+    validateNews(patch, "patch");
+    // location is the one field the backend lets null clear.
+    const location = patch.location === undefined ? post.location : patch.location;
+    return Object.assign(post, withoutNulls(patch), { location, updated_at: now() });
   }],
   ["DELETE", /^\/api\/v1\/news\/(\d+)$/, (m, _o, db) => {
     findNews(db, Number(m[1]));
     db.news = db.news.filter((n) => n.id !== Number(m[1]));
   }],
   ["POST", /^\/api\/v1\/news\/(\d+)\/publish$/, (m, o, db) => publish(db, Number(m[1]), o.json as PublishRequest)],
+  ["GET", /^\/news\/([^/]+)\/feed$/, (m, o, db) => {
+    if (decodeURIComponent(m[1]) !== db.company.slug) throw new ApiError(404, "not_found", `Company not found: ${m[1]}`);
+    const items = db.news
+      .filter((n) => n.status === "published")
+      .sort((a, b) => (b.published_at ?? "").localeCompare(a.published_at ?? ""));
+    return paginate(items, Number(o.query?.page ?? 1), Number(o.query?.page_size ?? 20));
+  }],
   ["GET", /^\/api\/v1\/audit$/, (_m, o, db) => {
     const q = o.query ?? {};
     const items = db.audit.filter(
