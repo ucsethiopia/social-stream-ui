@@ -44,7 +44,7 @@ describe("mock organisations", () => {
     setActiveMockOrg("lalibela");
     const news = await api.request<Paginated<NewsItem>>("GET", "/api/v1/news");
     expect(news.total).toBe(0);
-    const created = await api.request<NewsItem>("POST", "/api/v1/news", { json: { title: "First post", tags: [] } });
+    const created = await api.request<NewsItem>("POST", "/api/v1/news", { json: { title: "First post", date: "2026-10-23", body: "", tags: [] } });
     expect(created.company_id).toBe(findMockOrg("lalibela")!.company.id);
 
     setActiveMockOrg("ucs");

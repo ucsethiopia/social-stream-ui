@@ -1,5 +1,5 @@
-// Article URLs on the company site. Matches ucs-ui lib/news.ts (articleSlug):
-// /news/{id}-{title-slug}; the id is authoritative, the slug cosmetic.
+// Article URLs on the company site. Matches ucs-ui lib/news.ts (articleHref):
+// /news/{public_id}/{title-slug}; the public_id is authoritative, the slug cosmetic.
 
 const MAX_SLUG_LENGTH = 80;
 
@@ -24,11 +24,13 @@ export function safeHttpUrl(value: string | null | undefined): string | null {
   }
 }
 
-export function articleUrl(rawSiteUrl: string | null | undefined, post: { id: number; title: string }): string | null {
+/** The article, or the site's news page when an older backend leaves out public_id. */
+export function articleUrl(rawSiteUrl: string | null | undefined, post: { public_id?: string; title: string }): string | null {
   const siteUrl = safeHttpUrl(rawSiteUrl);
   if (!siteUrl) return null;
+  if (!post.public_id) return `${siteUrl}/news`;
   const slug = slugify(post.title);
-  return `${siteUrl.replace(/\/$/, "")}/news/${slug ? `${post.id}-${slug}` : post.id}`;
+  return `${siteUrl}/news/${post.public_id}${slug ? `/${slug}` : ""}`;
 }
 
 /** Each organisation's own public site (Settings → Website), or null when it hasn't set one. */

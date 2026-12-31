@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MapPin } from "lucide-react";
 import { RemoteImage } from "@/components/shared/remote-image";
 import type { PreviewProps } from "@/components/preview/shared";
 import { formatDay } from "@/lib/format";
@@ -6,7 +6,7 @@ import { formatDay } from "@/lib/format";
 const MAX_PARAGRAPHS = 4;
 
 /** Mirrors ucs-ui app/news/news-card.tsx and the article view (the reference site), always in the site's light theme. */
-export function WebsitePreview({ input, mainTag, highlight, team, date, websiteUrl }: PreviewProps) {
+export function WebsitePreview({ input, mainTag, highlight, country, city, date, websiteUrl }: PreviewProps) {
   const image = input.imageUrls[0];
   const category = mainTag || "News";
   const paragraphs = input.body.split(/\n{2,}/).filter(Boolean).slice(0, MAX_PARAGRAPHS);
@@ -36,6 +36,12 @@ export function WebsitePreview({ input, mainTag, highlight, team, date, websiteU
           <div className="relative aspect-video bg-neutral-100">
             {image && <RemoteImage src={image} className="absolute inset-0 size-full" />}
             <div className="absolute inset-0 bg-gradient-to-t from-[#141e33]/60 to-transparent" />
+            {/* The site shows the place on Highlights only */}
+            {highlight && city && (
+              <span className="absolute top-3 left-3 rounded-full bg-[#141e33]/85 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white uppercase">
+                {city}, {country}
+              </span>
+            )}
           </div>
           <div className="p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -55,7 +61,11 @@ export function WebsitePreview({ input, mainTag, highlight, team, date, websiteU
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-500">
             <span className="font-medium text-[#87691c] capitalize">{category}</span>
             <span>{formatDay(date)}</span>
-            {team && team.toLowerCase() !== category.toLowerCase() && <span>{team}</span>}
+            {city && (
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="size-3" aria-hidden /> {city}
+              </span>
+            )}
           </div>
           <h3 className="mt-2 font-serif text-2xl leading-tight font-semibold text-balance">{input.title || "Your headline appears here"}</h3>
           {input.subtitle && <p className="mt-2 text-[15px] text-neutral-600 italic">{input.subtitle}</p>}

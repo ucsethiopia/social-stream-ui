@@ -14,6 +14,7 @@ export const staleTimes = {
   team: 2 * MINUTE,
   channels: 2 * MINUTE,
   audit: 30 * SECOND,
+  siteReach: 5 * MINUTE,
 } as const;
 
 /** How long unused cache entries survive before garbage collection. */
@@ -25,6 +26,9 @@ export const queryKeys = {
   org: (org: OrgScope) => ["org", org] as const,
   me: (org: OrgScope) => ["org", org, "me"] as const,
   company: (org: OrgScope) => ["org", org, "company"] as const,
+  publicFeedRoot: (org: OrgScope) => ["org", org, "public-feed"] as const,
+  publicFeed: (org: OrgScope, slug: string) => ["org", org, "public-feed", slug] as const,
+  siteReach: (org: OrgScope, siteUrl: string) => ["org", org, "site-reach", siteUrl] as const,
   team: (org: OrgScope) => ["org", org, "team"] as const,
   channels: (org: OrgScope) => ["org", org, "channels"] as const,
   /** Child of `channels`, so invalidating channels refreshes both. */

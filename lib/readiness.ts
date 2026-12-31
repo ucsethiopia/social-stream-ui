@@ -24,9 +24,6 @@ export interface ReadinessContext {
   connected?: boolean;
 }
 
-export const TITLE_MAX = 500;
-export const SUBTITLE_MAX = 1000;
-
 const JPEG_EXTENSION = /\.jpe?g$/i;
 const KNOWN_EXTENSION = /\.(jpe?g|png|webp|gif)$/i;
 
@@ -40,7 +37,7 @@ function hasNonJpegExtension(url: string): boolean {
   }
 }
 
-export function websiteIssues(input: CaptionInput, mainTag: string, highlight = false): Issue[] {
+export function websiteIssues(input: CaptionInput, mainTag: string, highlight = false, city?: string): Issue[] {
   const issues: Issue[] = [];
   if (!input.title.trim()) issues.push({ level: "error", message: "Add a title." });
   if (!input.body.trim()) issues.push({ level: "error", message: "Add body text." });
@@ -48,6 +45,9 @@ export function websiteIssues(input: CaptionInput, mainTag: string, highlight = 
     issues.push({ level: "error", message: "Highlights need a main tag. Pick one, or turn Highlights off." });
   } else if (!mainTag.trim()) {
     issues.push({ level: "warning", message: "No main tag — the website will file it under “News”." });
+  }
+  if (city !== undefined && !city.trim()) {
+    issues.push({ level: "warning", message: "No city, so the website won't show where this happened." });
   }
   if (!input.imageUrls.length) issues.push({ level: "warning", message: "No image — the website card will show a placeholder." });
   return issues;

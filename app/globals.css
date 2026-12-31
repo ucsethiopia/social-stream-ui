@@ -18,6 +18,9 @@
 
   /* The product mark is the same in both themes (app/icon.svg uses these values too) */
   --mark: #474329;
+  --mark-stamp: #e9a23b;
+  --mark-accent: #a9512f;
+  /* The landing fan-out's source dot and lines, and focus rings on the stage */
   --mark-dot: #f2c49a;
   /* Notes on the preview stage, which is dark in both themes */
   --stage-warning: #e8a93a;
@@ -214,6 +217,8 @@
   --color-stage-foreground: var(--stage-foreground);
   --color-scrim: var(--scrim);
   --color-mark: var(--mark);
+  --color-mark-stamp: var(--mark-stamp);
+  --color-mark-accent: var(--mark-accent);
   --color-mark-dot: var(--mark-dot);
   --color-stage-warning: var(--stage-warning);
   --color-stage-danger: var(--stage-danger);

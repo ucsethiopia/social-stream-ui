@@ -17,12 +17,17 @@ import type {
   NewsListParams,
   NewsUpdate,
   Paginated,
+  PublicNewsItem,
   PublishRequest,
   PublishResponse,
   TeamInvite,
   TeamMember,
   TeamMemberUpdate,
 } from "@/lib/api/types";
+
+export function publicFeedPath(slug: string): string {
+  return `/news/${encodeURIComponent(slug)}/feed`;
+}
 
 export function createApi(t: Transport) {
   return {
@@ -69,6 +74,12 @@ export function createApi(t: Transport) {
       remove: (id: number) => t.request<void>("DELETE", `/api/v1/news/${id}`),
       publish: (id: number, body: PublishRequest) =>
         t.request<PublishResponse>("POST", `/api/v1/news/${id}/publish`, { json: body }),
+    },
+
+    /** The unauthenticated feed each organisation's website reads. */
+    publicNews: {
+      feed: (slug: string, params: { page: number; page_size: number }) =>
+        t.request<Paginated<PublicNewsItem>>("GET", publicFeedPath(slug), { query: params }),
     },
 
     audit: {

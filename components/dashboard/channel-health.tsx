@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { DeliveryIssues } from "@/components/dashboard/delivery-issues";
 import { ACTION_CLASS, MODULE_GAP_CLASS, MODULE_HEADER_CLASS, MODULE_LINK_CLASS, MODULE_TITLE_CLASS, PANEL_CLASS } from "@/components/dashboard/panel";
+import { WebsiteHealthRow } from "@/components/dashboard/website-health-row";
 import { PlatformIcon } from "@/components/shared/platform-icon";
 import { ErrorState } from "@/components/shared/states";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -65,6 +66,7 @@ export function ChannelHealth() {
         <Link href="/channels" className={MODULE_LINK_CLASS}>Manage</Link>
       </div>
       <div className={PANEL_CLASS}>
+        <WebsiteHealthRow />
         {/* A channels error replaces only the connection list: delivery outcomes come from the audit log and still show. */}
         {status.error ? (
           <ErrorState error={status.error} onRetry={() => void status.refetch()} className="py-8" />

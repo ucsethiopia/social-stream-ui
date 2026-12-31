@@ -69,13 +69,25 @@ export interface ChannelUpsert {
   credentials: ChannelCredentials;
 }
 
+export type NewsScope = "local" | "international";
+
+export interface NewsLocation {
+  /** ISO 3166-1 alpha-2 */
+  country_code: string;
+  city: string | null;
+}
+
 export interface NewsFields {
   title: string;
   subtitle: string | null;
   /** ISO date (YYYY-MM-DD) */
   date: string;
   tags: string[];
-  team: string | null;
+  /** Not editable here. Omitted on save, so older posts keep theirs. */
+  team?: string | null;
+  /** scope and location are missing from responses of backends older than migration 0004. */
+  scope?: NewsScope;
+  location?: NewsLocation | null;
   body: string;
   main_image: string | null;
   extra_images: string[];
@@ -88,11 +100,20 @@ export type NewsUpdate = Partial<NewsFields>;
 
 export interface NewsItem extends NewsFields {
   id: number;
+  /** UUID used in website article URLs; `id` is internal. */
+  public_id: string;
   company_id: number;
   status: NewsStatus;
   created_by: number | null;
   created_at: string;
   updated_at: string;
+  published_at: string | null;
+}
+
+/** An item in the public feed (/news/{slug}/feed) that websites read. */
+export interface PublicNewsItem extends NewsFields {
+  id: number;
+  public_id: string;
   published_at: string | null;
 }
 

@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/lib/utils";
 
 /** Starter categories so a brand-new org isn't faced with an empty list. */
-export const DEFAULT_MAIN_TAGS = ["News", "Research", "Training", "Publications", "Communication", "Events"];
+export const DEFAULT_MAIN_TAGS = ["News", "Research", "Capacity Development", "Publications", "Communication", "Events"];
 
 interface TagComboboxProps {
   id?: string;

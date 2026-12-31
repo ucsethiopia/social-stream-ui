@@ -58,7 +58,8 @@ export function DestinationRow({ platform, issues, on, locked, disabledReason, o
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">{platform.label}</p>
-          {locked && phase === "review" && <p className="text-xs text-muted-foreground">Always published</p>}
+          {locked && on && phase === "review" && <p className="text-xs text-muted-foreground">Every post goes into your website feed</p>}
+          {result === "website-ok" && on && phase === "done" && <p className="text-xs text-muted-foreground">Added to your website feed</p>}
           {disabledReason && <p className="text-xs text-muted-foreground">{disabledReason}</p>}
           {phase === "done" && typeof result === "object" && result.status === "success" && result.platform_post_id && (
             <p className="truncate text-xs text-muted-foreground">Post id {result.platform_post_id}</p>

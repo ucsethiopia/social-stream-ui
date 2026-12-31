@@ -14,6 +14,8 @@ interface DestinationBarProps {
   onToggle: (channel: ChannelId) => void;
   issues: Partial<Record<ChannelId, Issue[]>>;
   connected: { known: boolean; connected: Set<ChannelId> };
+  /** False only once we know the organisation has no website. */
+  hasWebsite: boolean;
   disabled?: boolean;
 }
 
@@ -32,7 +34,7 @@ function Chip({ platform, on, locked, issues, onClick, disabled, note }: {
   disabled?: boolean;
   note?: string;
 }) {
-  const label = `${platform.label}${locked ? " (always on)" : ""}`;
+  const label = `${platform.label}${locked ? (on ? " (always on)" : " (not set up)") : ""}`;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -62,19 +64,19 @@ function Chip({ platform, on, locked, issues, onClick, disabled, note }: {
             <PlatformIcon id={platform.id} className="size-3.5" />
           </span>
           {platform.label}
-          {locked ? <Lock className="size-3 text-muted-foreground" /> : on ? <Check className="size-3.5 text-success" /> : null}
+          {locked && on ? <Lock className="size-3 text-muted-foreground" /> : on ? <Check className="size-3.5 text-success" /> : null}
           <IssueDot issues={on ? issues : undefined} />
         </button>
       </TooltipTrigger>
-      <TooltipContent>{note ?? (locked ? "Every post is published to the website" : on ? "Will publish here" : "Not selected")}</TooltipContent>
+      <TooltipContent>{note ?? (locked ? "Every post goes into your website feed" : on ? "Will publish here" : "Not selected")}</TooltipContent>
     </Tooltip>
   );
 }
 
-export function DestinationBar({ selected, onToggle, issues, connected, disabled }: DestinationBarProps) {
+export function DestinationBar({ selected, onToggle, issues, connected, hasWebsite, disabled }: DestinationBarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Publish to">
-      <Chip platform={WEBSITE} on locked />
+      <Chip platform={WEBSITE} on={hasWebsite} locked note={hasWebsite ? undefined : "No website yet. An admin can add it in Settings"} />
       {CHANNEL_ORDER.map((id) => {
         const notConnected = connected.known && !connected.connected.has(id);
         return (

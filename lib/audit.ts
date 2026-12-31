@@ -1,5 +1,5 @@
 // Audit actions as the backend writes them (app/services/news_service.py):
-//   "post.published"                       — the post went live on the website
+//   "post.published"                       — the post went into the public feed that websites read
 //   "publish.{channel}.{success|failed}"   — one row per channel dispatch
 // The API filters `action` by exact match only, so prefix matching happens here.
 
@@ -40,6 +40,15 @@ export function activityQuery(
     return { params: { page: 1, page_size: wideSample }, clientFilter: (e) => isDispatch(e) && e.status === "failed" };
   }
   return { params: { page, page_size: pageSize, channel: channel ?? undefined }, clientFilter: null };
+}
+
+/**
+ * Rows for the dashboard's Recent publishing: every channel delivery, plus one website row per
+ * published post. Without a website, that row only appears for posts that went nowhere else.
+ */
+export function publishingRows(entries: AuditEntry[], hasSite: boolean): AuditEntry[] {
+  const dispatched = new Set(entries.filter(isDispatch).map((e) => e.news_id));
+  return entries.filter((e) => isDispatch(e) || (e.action === POST_PUBLISHED && (hasSite || !dispatched.has(e.news_id))));
 }
 
 function isNewer(a: AuditEntry, b: AuditEntry): boolean {

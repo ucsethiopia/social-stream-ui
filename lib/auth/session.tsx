@@ -5,7 +5,7 @@
 // directly, so mock mode can run with no ClerkProvider at all.
 
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { useAuth, useOrganization, useUser } from "@clerk/nextjs";
+import { useAuth, useClerk, useOrganization, useUser } from "@clerk/nextjs";
 import { config } from "@/lib/config";
 import { mockUserFor } from "@/lib/api/mock/db";
 import { useActiveMockOrg } from "@/lib/api/mock/org-store";
@@ -26,6 +26,8 @@ export interface Session {
   user: SessionUser | null;
   getToken: () => Promise<string | null>;
   signOut: () => Promise<void>;
+  /** Opens the personal profile window (name, photo, email, security). Null in mock mode, which has no accounts. */
+  openAccount: (() => void) | null;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -40,6 +42,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
   const { isLoaded, isSignedIn, orgId, getToken, signOut } = useAuth();
   const { user } = useUser();
   const { organization } = useOrganization();
+  const { openUserProfile } = useClerk();
 
   const value = useMemo<Session>(
     () => ({
@@ -57,8 +60,9 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
         : null,
       getToken: () => getToken(config.jwtTemplate ? { template: config.jwtTemplate } : undefined),
       signOut: () => signOut(),
+      openAccount: () => openUserProfile(),
     }),
-    [isLoaded, isSignedIn, orgId, organization, user, getToken, signOut],
+    [isLoaded, isSignedIn, orgId, organization, user, getToken, signOut, openUserProfile],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
@@ -77,6 +81,7 @@ function mockSessionFor(org: MockOrg): Session {
     signOut: async () => {
       window.location.reload();
     },
+    openAccount: null,
   };
 }
 
@@ -90,6 +95,7 @@ const LOADING_SESSION: Session = {
   user: null,
   getToken: async () => null,
   signOut: async () => undefined,
+  openAccount: null,
 };
 
 /** The mock org and user depend on ?mockOrg and ?mockRole (client-only), so stay "loading" until hydrated to keep SSR and client identical. */

@@ -49,6 +49,7 @@ export function useComposerState(initial: NewsItem | null, onCreated: (item: New
 
   const autosave = useAutosave({
     postId,
+    savedDate: initial?.date ?? null,
     enabled: !readOnly && !published,
     onCreated: (item) => {
       if (!mounted.current) return;
@@ -75,7 +76,7 @@ export function useComposerState(initial: NewsItem | null, onCreated: (item: New
   );
 
   const issues = useMemo(() => {
-    const map: Partial<Record<DestinationId, Issue[]>> = { website: websiteIssues(input, draft.mainTag, draft.highlight) };
+    const map: Partial<Record<DestinationId, Issue[]>> = { website: websiteIssues(input, draft.mainTag, draft.highlight, draft.city) };
     for (const channel of CHANNEL_ORDER) {
       map[channel] = channelIssues(channel, {
         input,
@@ -85,7 +86,10 @@ export function useComposerState(initial: NewsItem | null, onCreated: (item: New
       });
     }
     return map;
-  }, [input, draft.mainTag, draft.highlight, company, companyFailed, connection]);
+  }, [input, draft.mainTag, draft.highlight, draft.city, company, companyFailed, connection]);
+
+  // undefined until the company loads (or if it can't); null means it has no website.
+  const siteUrl = company ? siteUrlFor(company) : undefined;
 
   return {
     form,
@@ -103,16 +107,17 @@ export function useComposerState(initial: NewsItem | null, onCreated: (item: New
     connection,
     issues,
     company,
+    siteUrl,
     previewProps: {
       input,
       mainTag: draft.mainTag,
       highlight: draft.highlight,
-      team: draft.team,
+      country: draft.country,
+      city: draft.city,
       date: draft.date,
       orgName: company?.name ?? orgName ?? "Your organisation",
       orgImage: orgImageUrl,
-      // undefined until the company loads; null means it has no website.
-      websiteUrl: company ? siteUrlFor(company) : undefined,
+      websiteUrl: siteUrl,
     },
   };
 }

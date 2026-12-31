@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Moon, Settings, Sun } from "lucide-react";
+import { LogOut, Moon, Settings, Sun, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -28,7 +28,7 @@ const DEFAULT_THEME = "light";
 
 /** The account menu behind the avatar at the right of the top bar. */
 export function UserMenu() {
-  const { user, orgName, signOut } = useSession();
+  const { user, orgName, signOut, openAccount } = useSession();
   const { role } = useRole();
   const { theme, setTheme } = useTheme();
   if (!user) return null;
@@ -62,6 +62,12 @@ export function UserMenu() {
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
+        {openAccount && (
+          <DropdownMenuItem onSelect={openAccount}>
+            <UserRound />
+            Your account
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <Link href="/settings">
             <Settings />

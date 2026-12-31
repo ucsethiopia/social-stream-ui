@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, ImageIcon, XCircle } from "lucide-react";
+import { CheckCircle2, CircleDashed, ImageIcon, XCircle } from "lucide-react";
 import Link from "next/link";
 import {
   MODULE_GAP_CLASS,
@@ -19,10 +19,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAudit } from "@/hooks/use-audit";
 import { useComposer } from "@/hooks/use-composer";
 import { usePosts } from "@/hooks/use-posts";
+import { useSiteUrl } from "@/hooks/use-website-status";
 import type { NewsItem } from "@/lib/api/types";
-import { isDispatch } from "@/lib/audit";
+import { publishingRows } from "@/lib/audit";
 import { timeAgo } from "@/lib/format";
-import { CHANNELS } from "@/lib/platforms";
+import { CHANNELS, WEBSITE } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 
 const LIMIT = 6;
@@ -45,17 +46,24 @@ function Thumbnail({ src }: { src: string | undefined }) {
   );
 }
 
-function StatusPill({ failed }: { failed: boolean }) {
-  const Icon = failed ? XCircle : CheckCircle2;
+const OUTCOMES = {
+  delivered: { label: "Delivered", icon: CheckCircle2, className: "bg-success-soft text-success" },
+  "in-feed": { label: "In feed", icon: CheckCircle2, className: "bg-success-soft text-success" },
+  "no-website": { label: "No website", icon: CircleDashed, className: "bg-muted text-muted-foreground" },
+  failed: { label: "Failed", icon: XCircle, className: "bg-destructive-soft text-destructive" },
+} as const;
+
+function StatusPill({ outcome }: { outcome: keyof typeof OUTCOMES }) {
+  const { label, icon: Icon, className } = OUTCOMES[outcome];
   return (
     <span
       className={cn(
         "inline-flex min-w-24 items-center justify-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-        failed ? "bg-destructive-soft text-destructive" : "bg-success-soft text-success",
+        className,
       )}
     >
       <Icon className="size-3.5" aria-hidden />
-      {failed ? "Failed" : "Delivered"}
+      {label}
     </span>
   );
 }
@@ -84,8 +92,9 @@ export function RecentPublishing() {
   const audit = useAudit({ page: 1, page_size: RECENT_AUDIT_WINDOW });
   const { data: posts } = usePosts({ page: 1, page_size: TITLE_SAMPLE });
   const { openEdit } = useComposer();
-  // One row per delivery (post × channel), newest first as the API returns them.
-  const items = (audit.data?.items ?? []).filter(isDispatch).slice(0, LIMIT);
+  const hasSite = useSiteUrl() !== null;
+  // One row per destination (post × website or channel), newest first as the API returns them.
+  const items = publishingRows(audit.data?.items ?? [], hasSite).slice(0, LIMIT);
   const byId = new Map<number, NewsItem>((posts?.items ?? []).map((p) => [p.id, p]));
 
   return (
@@ -99,11 +108,12 @@ export function RecentPublishing() {
       ) : audit.isPending ? (
         <RowsSkeleton />
       ) : items.length === 0 ? (
-        <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Nothing sent to social channels yet.</p>
+        <p className="rounded-xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Nothing published yet.</p>
       ) : (
         <ul className={cn(PANEL_CLASS, "divide-y")}>
           {items.map((e) => {
             const post = e.news_id !== null ? byId.get(e.news_id) : undefined;
+            const platform = e.channel ? CHANNELS[e.channel] : WEBSITE;
             const title = post?.title || `Post #${e.news_id}`;
             return (
               <li key={e.id} className={ROW_CLASS}>
@@ -124,10 +134,10 @@ export function RecentPublishing() {
                 {/* On phones this wraps channel + status onto a second line; from sm up it dissolves into the grid columns */}
                 <div className="col-start-2 flex min-w-0 items-center gap-3 sm:contents">
                   <span className="flex w-28 min-w-0 items-center gap-2 text-sm">
-                    {e.channel && <PlatformIcon id={e.channel} className={CHANNELS[e.channel].textClass} />}
-                    <span className="truncate">{e.channel ? CHANNELS[e.channel].label : "Channel"}</span>
+                    <PlatformIcon id={platform.id} className={platform.textClass} />
+                    <span className="truncate">{platform.label}</span>
                   </span>
-                  <StatusPill failed={e.status === "failed"} />
+                  <StatusPill outcome={e.status === "failed" ? "failed" : e.channel ? "delivered" : hasSite ? "in-feed" : "no-website"} />
                 </div>
               </li>
             );

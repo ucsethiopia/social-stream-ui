@@ -4,6 +4,7 @@ import { ChannelHealth } from "@/components/dashboard/channel-health";
 import { DraftResumeList } from "@/components/dashboard/draft-resume-list";
 import { RECENT_DRAFTS } from "@/components/dashboard/panel";
 import { RecentPublishing } from "@/components/dashboard/recent-publishing";
+import { SetupChecklist } from "@/components/dashboard/setup-checklist";
 import { WelcomeHero } from "@/components/dashboard/welcome-hero";
 import { useAuthorNames } from "@/hooks/use-author-names";
 import { useChannelStatus } from "@/hooks/use-channels";
@@ -33,6 +34,8 @@ export function Dashboard() {
         published={{ value: published.data?.total, failed: Boolean(published.error) }}
         channels={isAdmin ? { value: channels.data?.filter((c) => c.is_active).length, failed: Boolean(channels.error) } : null}
       />
+
+      {isAdmin && <SetupChecklist publishedCount={published.data?.total} onCreate={openNew} />}
 
       {/* minmax(0,…) keeps long titles wrapping instead of widening the page on phones */}
       <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-6", isAdmin && "xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]")}>

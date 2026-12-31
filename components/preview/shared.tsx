@@ -9,7 +9,9 @@ export interface PreviewProps {
   input: CaptionInput;
   mainTag: string;
   highlight: boolean;
-  team: string;
+  /** ISO alpha-2, or "" when the post has no location. */
+  country: string;
+  city: string;
   date: string;
   orgName: string;
   orgImage: string | null;
